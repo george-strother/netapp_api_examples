@@ -1,0 +1,11 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: trident-nvme-block
+provisioner: csi.trident.netapp.io
+parameters:
+  backendType: "ontap-san"
+  sanType: "nvme"  # Specifies NVMe/TCP protocol
+  fsType: ""
+reclaimPolicy: Delete # deletes the PV, doesn't delete the underlying volume in the storage system
+allowVolumeExpansion: false  # Enable volume expansion
