@@ -1,0 +1,24 @@
+apiVersion: trident.netapp.io/v1
+kind: TridentVolumeReference
+metadata:
+  name: nfs-rw-pvc-ns1-ref
+  namespace: namespace2
+spec:
+  pvcName: nfs-rw-pvc-ns1
+  pvcNamespace: namespace1
+
+---
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  annotations:
+    trident.netapp.io/shareFromPVC: namespace1/nfs-rw-pvc-ns1
+  name: nfs-ro-pvc-ns2
+  namespace: namespace2
+spec:
+  accessModes:
+    - ReadOnlyMany
+  storageClassName: trident-nas-sc
+  resources:
+    requests:
+      storage: 1Gi

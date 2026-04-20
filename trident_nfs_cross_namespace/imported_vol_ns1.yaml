@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nfs-rw-pvc-ns1
+  namespace: namespace1
+  annotations:
+    trident.netapp.io/notManaged: "false"
+    trident.netapp.io/noRename: "true"
+    trident.netapp.io/importOriginalName: tridentnfstest
+    trident.netapp.io/importBackendUUID: 12345678-2550-45b7-8d4d-f3d81ffa1b80
+    trident.netapp.io/shareToNamespace: namespace2
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 800Gi
+  storageClassName: trident-nas-sc
+
+
