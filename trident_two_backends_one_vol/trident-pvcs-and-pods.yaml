@@ -1,0 +1,114 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nfs-rw-pvc-ns1
+  namespace: namespace1
+  annotations:
+    trident.netapp.io/notManaged: "true"
+    trident.netapp.io/noRename: "true"
+    trident.netapp.io/importOriginalName: tridentnfstest
+    trident.netapp.io/importBackendUUID: 12345678-2550-45b7-8d4d-f3d81ffa1b80
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 800Gi
+  storageClassName: trident-nas-sc
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nfs-ro-pvc-ns2
+  namespace: namespace2
+  annotations:
+    trident.netapp.io/notManaged: "true"
+    trident.netapp.io/noRename: "true"
+    trident.netapp.io/importOriginalName: tridentnfstest
+    trident.netapp.io/importBackendUUID: 12345678-813c-4130-80c9-15d47980296a
+spec:
+  accessModes:
+    - ReadOnlyMany
+  resources:
+    requests:
+      storage: 800Gi
+  storageClassName: trident-nas-sc-2
+
+# $ kubectl get pvc -n namespace1
+# NAME             STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS     VOLUMEATTRIBUTESCLASS   AGE
+# nfs-rw-pvc-ns1   Bound    pvc-c1833734-a8e0-487b-9217-8dc2ffdfc244   800Gi      RWO            trident-nas-sc   <unset>                 23m
+# $ kubectl get pvc -n namespace2
+# NAME             STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS       VOLUMEATTRIBUTESCLASS   AGE
+# nfs-ro-pvc-ns2   Bound    pvc-62270b41-c53e-4783-bd25-5a15303fac13   800Gi      ROX            trident-nas-sc-2   <unset>                 21m
+
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nfs-rw-pod1-ns1
+  namespace: namespace1
+spec:
+  containers:
+    - name: nfs-rw-container1-ns1
+      image: busybox:latest
+      command: ["sh", "-c", "while true; do sleep 5; df -h; mount; sleep infinity; done;"]
+      volumeMounts:
+        - name: nfs-rw-volume-ns1
+          mountPath: /mnt/nfs-rw
+  volumes:  
+    - name: nfs-rw-volume-ns1
+      persistentVolumeClaim:
+        claimName: nfs-rw-pvc-ns1 
+
+---
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nfs-ro-pod1-ns2
+  namespace: namespace2
+spec:
+  containers:
+    - name: nfs-ro-container1-ns2
+      image: busybox:latest
+      command: ["sh", "-c", "while true; do sleep 5; df -h; mount | grep nfs ; sleep infinity; done;"]
+      volumeMounts:
+        - name: nfs-ro-volume-ns2-1
+          mountPath: /mnt/nfs-ro
+  volumes:  
+    - name: nfs-ro-volume-ns2-1
+      persistentVolumeClaim:
+        claimName: nfs-ro-pvc-ns2 
+---
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nfs-ro-pod2-ns2
+  namespace: namespace2
+spec:
+  containers:
+    - name: nfs-ro-container2-ns2
+      image: busybox:latest
+      command: ["sh", "-c", "while true; do sleep 5; df -h; mount | grep nfs ; sleep infinity; done;"]
+      volumeMounts:
+        - name: nfs-ro-volume-ns2
+          mountPath: /mnt/nfs-ro
+  volumes:  
+    - name: nfs-ro-volume-ns2
+      persistentVolumeClaim:
+        claimName: nfs-ro-pvc-ns2 
+
+
+# $ k3s kubectl logs nfs-rw-pod1-ns1 -n namespace1 | grep nfs
+# 10.10.3.4:/tridentnfstest 800.0G         0    800.0G   0% /mnt/nfs-rw
+# 10.10.3.4:/tridentnfstest on /mnt/nfs-rw type nfs4 (rw,relatime,vers=4.2,rsize=1048576,wsize=1048576,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=10.10.101.50,local_lock=none,addr=10.10.3.4)
+
+# $ k3s kubectl logs nfs-ro-pod2-ns2 -n namespace2 | grep nfs
+# 10.10.3.4:/tridentnfstest 800.0G         0    800.0G   0% /mnt/nfs-ro
+# 10.10.3.4:/tridentnfstest on /mnt/nfs-ro type nfs4 (rw,relatime,vers=4.2,rsize=1048576,wsize=1048576,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=10.10.101.50,local_lock=none,addr=10.10.3.4)
+
+# $ k3s kubectl logs nfs-ro-pod1-ns2 -n namespace2 | grep nfs
+# 10.10.3.4:/tridentnfstest 800.0G         0    800.0G   0% /mnt/nfs-ro
+# 10.10.3.4:/tridentnfstest on /mnt/nfs-ro type nfs4 (rw,relatime,vers=4.2,rsize=1048576,wsize=1048576,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=10.10.101.50,local_lock=none,addr=10.10.3.4)

@@ -1,0 +1,61 @@
+apiVersion: trident.netapp.io/v1
+kind: TridentBackendConfig
+metadata:
+  name: trident-backend
+  namespace: trident
+spec:
+  version: 1
+  storageDriverName: ontap-nas
+  managementLIF: cluster-mgmt-ip
+  svm: nfssvm1
+  credentials:
+    name: trident-backend-secret
+
+---
+apiVersion: trident.netapp.io/v1
+kind: TridentBackendConfig
+metadata:
+  name: trident-backend-2
+  namespace: trident
+spec:
+  version: 1
+  storageDriverName: ontap-nas
+  managementLIF: cluster-mgmt-ip
+  svm: nfssvm1
+  credentials:
+    name: trident-backend-secret
+
+# ./tridentctl -n trident get backends
+# +-------------------+----------------+--------------------------------------+--------+------------+---------+
+# |       NAME        | STORAGE DRIVER |                 UUID                 | STATE  | USER-STATE | VOLUMES |
+# +-------------------+----------------+--------------------------------------+--------+------------+---------+
+# | trident-backend   | ontap-nas      | 12345678-2550-45b7-8d4d-f3d81ffa1b80 | online | normal     |       1 |
+# | trident-backend-2 | ontap-nas      | 12345678-813c-4130-80c9-15d47980296a | online | normal     |       1 |
+# +-------------------+----------------+--------------------------------------+--------+------------+---------+
+
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: trident-nas-sc
+provisioner: csi.trident.netapp.io
+parameters:
+  backendType: "ontap-nas"
+
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: trident-nas-sc-2
+provisioner: csi.trident.netapp.io
+parameters:
+  backendType: "ontap-nas"
+
+
+# ./tridentctl -n trident get storageclass
+# +--------------------+
+# |        NAME        |
+# +--------------------+
+# | trident-nas-sc     |
+# | trident-nas-sc-2   |
+# +--------------------+
